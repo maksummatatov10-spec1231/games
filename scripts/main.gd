@@ -396,7 +396,7 @@ func _make_objective_marker(objective: Dictionary):
 
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
-		var key := event.physical_keycode
+		var key: int = event.physical_keycode
 		if key == KEY_ESCAPE:
 			if map_open:
 				close_map()
@@ -475,10 +475,10 @@ func _update_camera(_delta: float):
 		camera.look_at(target, Vector3.UP)
 		camera.fov = 25.0
 	else:
-		var behind := Vector3(0, 8.5, 14).rotated(Vector3.UP * player.rotation.y)
+		var behind: Vector3 = Vector3(0, 8.5, 14).rotated(Vector3.UP, player.rotation.y)
 		camera.global_position = player.global_position + behind
-		var forward := -player.global_transform.basis.z
-		var look_at_point := player.global_position + Vector3(0, 2, 0) + forward * 18.0
+		var forward: Vector3 = -player.global_transform.basis.z
+		var look_at_point: Vector3 = player.global_position + Vector3(0, 2, 0) + forward * 18.0
 		camera.look_at(look_at_point, Vector3.UP)
 		camera.fov = 65.0
 
