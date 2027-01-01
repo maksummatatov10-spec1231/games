@@ -8,7 +8,7 @@
     "build": "node build.mjs",
     "serve": "node server.mjs",
     "test": "node test/smoke.mjs",
-    "dist:win": "electron-builder --win --x64"
+    "dist:win": "electron-builder --win --x64 --publish never"
   },
   "devDependencies": {
     "@sparticuz/chromium": "^158.0.1",

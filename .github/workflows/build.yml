@@ -42,16 +42,7 @@ jobs:
       - name: Сборка браузерной версии
         run: npm run build
       - name: Сборка установщика NSIS
-        shell: bash
-        run: |
-          set +e
-          npm run dist:win > installer-build.log 2>&1
-          CODE=$?
-          if [ $CODE -ne 0 ]; then
-            echo "::error title=Сборка NSIS::$(tail -n 16 installer-build.log | tr '\r\n' '  ' | cut -c1-1800)"
-            exit $CODE
-          fi
-          cat installer-build.log
+        run: npm run dist:win
       - uses: actions/upload-artifact@v4
         with:
           name: pereprava-windows-x64
