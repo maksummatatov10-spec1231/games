@@ -3,7 +3,7 @@ import shutil
 import sys
 import zipfile
 
-root = os.path.expanduser('~/.local/share/godot/export_templates/4.3.stable')
+root = os.path.expanduser('~/.local/share/godot/export_templates/4.8.stable')
 os.makedirs(root, exist_ok=True)
 try:
     with zipfile.ZipFile('/tmp/godot-templates.tpz') as archive:

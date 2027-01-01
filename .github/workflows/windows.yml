@@ -1,14 +1,26 @@
-name: Validate and build Steel Frontier for Windows
+name: Godot 4.8 validation and Windows build
 
 on:
   push:
     branches:
       - arena/8329ed0d-games
       - main
+    paths-ignore:
+      - 'docs/screenshots/**'
+      - 'docs/VERIFICATION.md'
   workflow_dispatch:
+    inputs:
+      capture_visuals:
+        description: Commit rendered verification screenshots to this branch
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
+
+env:
+  GODOT_BINARY: /tmp/godot/Godot_v4.8-stable_linux.x86_64
 
 jobs:
   validate-and-build:
@@ -16,44 +28,47 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v4
+        with:
+          ref: arena/8329ed0d-games
+          fetch-depth: 0
 
-      - name: Install build tools
+      - name: Install build and image tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y curl unzip zip xvfb libgl1
+          sudo apt-get install -y curl unzip zip xvfb libgl1 libgl1-mesa-dri python3-pil
 
-      - name: Download Godot 4.3
+      - name: Download Godot 4.8
         run: |
           mkdir -p /tmp/godot
-          curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
+          curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/godot.zip
           unzip -q /tmp/godot.zip -d /tmp/godot
-          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --version
+          /tmp/godot/Godot_v4.8-stable_linux.x86_64 --version
 
-      - name: Install Windows export templates
+      - name: Install Godot 4.8 Windows export templates
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
-          curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o /tmp/godot-templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.8.stable"
+          curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o /tmp/godot-templates.tpz
           python3 .github/workflows/extract_templates.py
 
       - name: Import project and check startup
         run: |
           set -euo pipefail
-          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --editor --quit 2>&1 | tee /tmp/godot-import.log || true
+          xvfb-run -a "$GODOT_BINARY" --headless --path . --editor --quit 2>&1 | tee /tmp/godot-import.log || true
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-import.log; then
             grep -E -B 4 -A 4 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-import.log | sed 's/^/::error::/'
             exit 1
           fi
-          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 12 2>&1 | tee /tmp/godot-startup.log || true
+          xvfb-run -a "$GODOT_BINARY" --headless --path . --quit-after 12 2>&1 | tee /tmp/godot-startup.log || true
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-startup.log; then
             grep -E -B 4 -A 4 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-startup.log | sed 's/^/::error::/'
             exit 1
           fi
 
-      - name: Exercise both game modes
+      - name: Exercise gameplay and navigation
         run: |
           set -euo pipefail
-          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd 2>&1 | tee /tmp/godot-smoke.log || true
+          xvfb-run -a "$GODOT_BINARY" --headless --path . --script res://tests/smoke_test.gd 2>&1 | tee /tmp/godot-smoke.log || true
           if ! grep -q 'SMOKE TEST OK' /tmp/godot-smoke.log; then
             echo '::error::Smoke test did not reach its completion marker'
             exit 1
@@ -63,20 +78,51 @@ jobs:
             exit 1
           fi
 
+      - name: Render and verify visual screens
+        run: |
+          set -euo pipefail
+          mkdir -p docs/screenshots
+          xvfb-run -a -s '-screen 0 1280x720x24' "$GODOT_BINARY" --path . --script res://tests/visual_test.gd --rendering-driver opengl3 2>&1 | tee /tmp/godot-visual.log || true
+          if ! grep -q 'VISUAL TEST OK' /tmp/godot-visual.log; then
+            echo '::error::Visual test did not reach its completion marker'
+            exit 1
+          fi
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-visual.log; then
+            grep -E -B 4 -A 4 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-visual.log | sed 's/^/::error::/'
+            exit 1
+          fi
+          python3 tests/verify_screenshots.py
+
       - name: Export standalone Windows executable
         run: |
           mkdir -p build/windows
-          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --export-release "Windows Desktop" build/windows/SteelFrontier.exe
+          xvfb-run -a "$GODOT_BINARY" --headless --path . --export-release "Windows Desktop" build/windows/SteelFrontier.exe
           cp README.md build/windows/README.md
           cd build
           zip -r SteelFrontier-Windows.zip windows
 
-      - name: Upload build artifact
+      - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
         with:
           name: steel-frontier-windows
           path: build/SteelFrontier-Windows.zip
           if-no-files-found: error
+
+      - name: Upload visual verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: steel-frontier-visual-checks
+          path: docs/screenshots/*.png
+          if-no-files-found: error
+
+      - name: Commit visual verification screenshots
+        if: github.event_name == 'workflow_dispatch' && inputs.capture_visuals == true
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/screenshots docs/VERIFICATION.md
+          git commit -m 'Add Godot 4.8 visual verification screenshots' || true
+          git push origin HEAD:refs/heads/arena/8329ed0d-games
 
       - name: Publish Windows game to GitHub release
         if: github.event_name == 'workflow_dispatch'
@@ -86,5 +132,5 @@ jobs:
           if gh release view steel-frontier-windows >/dev/null 2>&1; then
             gh release upload steel-frontier-windows build/SteelFrontier-Windows.zip --clobber
           else
-            gh release create steel-frontier-windows build/SteelFrontier-Windows.zip --title "Стальной рубеж — Windows" --notes "Автономная Windows-версия одиночной 3D-игры. Исходники: репозиторий games."
+            gh release create steel-frontier-windows build/SteelFrontier-Windows.zip --title "Стальной рубеж — Windows" --notes "Автономная Windows-версия одиночной 3D-игры на Godot 4.8."
           fi
