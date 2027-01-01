@@ -51,6 +51,19 @@ jobs:
             exit 1
           fi
 
+      - name: Exercise both game modes
+        run: |
+          set -euo pipefail
+          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd 2>&1 | tee /tmp/godot-smoke.log
+          if ! grep -q 'SMOKE TEST OK' /tmp/godot-smoke.log; then
+            echo '::error::Smoke test did not reach its completion marker'
+            exit 1
+          fi
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-smoke.log; then
+            grep -E -B 4 -A 4 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-smoke.log | sed 's/^/::error::/'
+            exit 1
+          fi
+
       - name: Export standalone Windows executable
         run: |
           mkdir -p build/windows
