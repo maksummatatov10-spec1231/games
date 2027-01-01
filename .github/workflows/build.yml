@@ -40,7 +40,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp web/index.html Pereprava.html
-          gh release upload v1.0.0 Pereprava.html --clobber
+          set +e
+          OUTPUT=$(gh release upload v1.0.0 Pereprava.html --clobber 2>&1)
+          CODE=$?
+          echo "$OUTPUT"
+          if [ $CODE -ne 0 ]; then
+            echo "::error title=Публикация браузера::$(echo "$OUTPUT" | tail -n 8 | tr '\r\n' '  ' | cut -c1-1800)"
+            exit $CODE
+          fi
 
   windows:
     name: Приложение Windows x64
@@ -67,7 +74,15 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v1.0.0 release/*.exe --clobber
+        run: |
+          set +e
+          OUTPUT=$(gh release upload v1.0.0 release/*.exe --clobber 2>&1)
+          CODE=$?
+          echo "$OUTPUT"
+          if [ $CODE -ne 0 ]; then
+            echo "::error title=Публикация Windows::$(echo "$OUTPUT" | tail -n 8 | tr '\r\n' '  ' | cut -c1-1800)"
+            exit $CODE
+          fi
 
   smoke:
     name: Проверка игры без сети
