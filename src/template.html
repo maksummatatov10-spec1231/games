@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#111a1d">
+  <title>Переправа — танковый бой</title>
+  <style>/*__STYLE__*/</style>
+</head>
+<body>
+  <main id="app">
+    <canvas id="game-canvas" aria-label="Трёхмерное поле боя"></canvas>
+    <div id="scene-shade"></div>
+    <div id="damage-flash"></div>
+
+    <section id="hud" class="hidden" aria-label="Игровой интерфейс">
+      <div id="mission-panel" class="panel">
+        <div class="eyebrow">ЗАДАНИЕ <span id="mission-number">1 / 4</span></div>
+        <h2 id="mission-title">Захват переправы</h2>
+        <p id="objective">Подойдите к мосту и зачистите переправу.</p>
+        <div class="progress-track"><div id="objective-progress"></div></div>
+        <div id="objective-hint">Цель: мост через реку</div>
+      </div>
+
+      <div id="minimap-panel" class="panel">
+        <div class="panel-heading"><span>ТАКТИЧЕСКАЯ КАРТА</span><span class="north">С</span></div>
+        <canvas id="minimap" width="220" height="220" aria-label="Миникарта"></canvas>
+        <div class="map-legend"><span><i class="legend-player"></i>Вы</span><span><i class="legend-enemy"></i>Противник</span><span><i class="legend-objective"></i>Цель</span></div>
+      </div>
+
+      <div id="player-panel" class="panel">
+        <div class="vehicle-line"><span id="hud-vehicle">ЛЁГКАЯ «ВЕТЕР»</span><span id="speed">0 км/ч</span></div>
+        <div class="bar-label"><span>БРОНЯ</span><span id="health-text">100 / 100</span></div>
+        <div class="health-track"><div id="health-bar"></div></div>
+        <div class="bar-label armor-label"><span>ПРИВОД</span><span id="engine-text">ИСПРАВЕН</span></div>
+        <div class="health-track small"><div id="engine-bar"></div></div>
+      </div>
+
+      <div id="weapon-panel" class="panel">
+        <div class="eyebrow">ОРУДИЕ</div>
+        <div class="ammo-line"><span id="ammo">ГОТОВ</span><span id="reload-text">—</span></div>
+        <div class="reload-track"><div id="reload-bar"></div></div>
+        <div class="weapon-hint">ЛКМ — выстрел · ПКМ — оптика</div>
+      </div>
+
+      <div id="controls-hint" class="panel"><b>WASD</b> движение <span>·</span> <b>МЫШЬ</b> прицел <span>·</span> <b>P</b> пауза</div>
+      <div id="crosshair" aria-hidden="true"><div class="cross-ring"></div><div class="cross-dot"></div><i class="cross-tick tick-top"></i><i class="cross-tick tick-right"></i><i class="cross-tick tick-bottom"></i><i class="cross-tick tick-left"></i></div>
+      <div id="hit-marker" aria-hidden="true">×</div>
+      <div id="optics-overlay" class="hidden" aria-hidden="true"><div class="optic-line horizontal"></div><div class="optic-line vertical"></div><div class="optic-circle"></div><div class="optic-label">ОПТИКА ×3</div></div>
+      <div id="toast" role="status"></div>
+      <div id="mission-banner" class="hidden"><div class="eyebrow">НОВОЕ ЗАДАНИЕ</div><h2 id="banner-title"></h2><p id="banner-text"></p></div>
+    </section>
+
+    <section id="menu" class="screen menu-screen">
+      <div class="menu-topline"><span class="brand-mark">П</span><span>ПОЛЕВОЙ ШТАБ · 04 ЗАДАНИЯ</span><button id="help-button" class="text-button">УПРАВЛЕНИЕ</button></div>
+      <div class="menu-content">
+        <div class="title-block">
+          <div class="eyebrow accent">ТАНКОВЫЙ БОЙ ЗА РЕКУ</div>
+          <h1>ПЕРЕ<br><span>ПРАВА</span></h1>
+          <p>Выберите машину. Пройдите четыре задания.<br>Верните переправу под свой контроль.</p>
+        </div>
+        <div class="vehicle-select">
+          <div class="section-label">ВЫБЕРИТЕ МАШИНУ</div>
+          <div class="vehicle-cards">
+            <button id="vehicle-fast" class="vehicle-card selected" data-vehicle="fast">
+              <span class="vehicle-icon fast-icon">≫</span>
+              <span class="vehicle-copy"><strong>ЛЁГКАЯ «ВЕТЕР»</strong><small>Быстрая · манёвренная · лёгкая броня</small><span class="stats"><i>СКОРОСТЬ</i><b>■■■■□</b><i>БРОНЯ</i><b>■■□□□</b></span></span>
+              <span class="card-check">✓</span>
+            </button>
+            <button id="vehicle-armored" class="vehicle-card" data-vehicle="armored">
+              <span class="vehicle-icon armored-icon">◆</span>
+              <span class="vehicle-copy"><strong>БРОНИРОВАННАЯ «ГРОМ»</strong><small>Тяжёлая · прочная · точная пушка</small><span class="stats"><i>СКОРОСТЬ</i><b>■■□□□</b><i>БРОНЯ</i><b>■■■■■</b></span></span>
+              <span class="card-check">✓</span>
+            </button>
+          </div>
+          <button id="start-button" class="primary-button">НАЧАТЬ ВЫЕЗД <span>→</span></button>
+          <div class="menu-footnote">Работает без интернета · мышь и клавиатура</div>
+        </div>
+      </div>
+      <div class="menu-bottom"><span>ОРИГИНАЛЬНЫЙ 3D-МИР</span><span>4 ЗАДАНИЯ</span><span>ОФЛАЙН-ВЕРСИЯ</span></div>
+    </section>
+
+    <section id="pause-screen" class="screen modal-screen hidden">
+      <div class="modal-card">
+        <div class="eyebrow accent">ВЫЕЗД ОСТАНОВЛЕН</div>
+        <h2>ПАУЗА</h2>
+        <p>Игра приостановлена. Можно сменить машину или начать задание заново.</p>
+        <div class="pause-vehicles">
+          <button id="pause-fast" class="secondary-button" data-vehicle="fast">ЛЁГКАЯ «ВЕТЕР»</button>
+          <button id="pause-armored" class="secondary-button" data-vehicle="armored">БРОНИРОВАННАЯ «ГРОМ»</button>
+        </div>
+        <div id="pause-vehicle-note" class="note">Текущая машина: лёгкая «Ветер»</div>
+        <button id="resume-button" class="primary-button">ПРОДОЛЖИТЬ <span>→</span></button>
+        <div class="button-row"><button id="pause-restart" class="secondary-button">ЗАНОВО</button><button id="pause-menu" class="secondary-button">В ГЛАВНОЕ МЕНЮ</button></div>
+        <div class="key-hint">P или Esc — продолжить</div>
+      </div>
+    </section>
+
+    <section id="result-screen" class="screen modal-screen hidden">
+      <div class="modal-card result-card">
+        <div id="result-eyebrow" class="eyebrow accent">ЗАДАНИЕ ВЫПОЛНЕНО</div>
+        <h2 id="result-title">ПЕРЕПРАВА ВЗЯТА</h2>
+        <p id="result-text">Хорошая работа. Следующее задание уже готово.</p>
+        <div id="result-stats" class="result-stats"></div>
+        <button id="next-mission" class="primary-button">СЛЕДУЮЩЕЕ ЗАДАНИЕ <span>→</span></button>
+        <button id="retry-button" class="secondary-button hidden">ПОВТОРИТЬ ВЫЕЗД</button>
+        <button id="result-menu" class="text-button">В ГЛАВНОЕ МЕНЮ</button>
+      </div>
+    </section>
+
+    <section id="help-screen" class="screen modal-screen hidden">
+      <div class="modal-card help-card">
+        <div class="eyebrow accent">ПОЛЕВОЙ НАСТАВНИК</div>
+        <h2>УПРАВЛЕНИЕ</h2>
+        <div class="help-grid">
+          <div><b>W / S</b><span>Вперёд / назад</span></div>
+          <div><b>A / D</b><span>Поворот машины</span></div>
+          <div><b>МЫШЬ</b><span>Наведение пушки</span></div>
+          <div><b>ЛКМ</b><span>Выстрел</span></div>
+          <div><b>ПКМ</b><span>Оптика ×3</span></div>
+          <div><b>P / Esc</b><span>Пауза</span></div>
+          <div><b>R</b><span>Начать задание заново</span></div>
+          <div><b>M</b><span>Звук включён / выключен</span></div>
+        </div>
+        <p class="help-note">На мосту можно проехать только по настилу. Красные машины противника ведут огонь. Красные круги на миникарте — цели.</p>
+        <button id="help-close" class="primary-button">ПОНЯТНО</button>
+      </div>
+    </section>
+
+    <div id="loading" class="loading"><span class="loading-mark">П</span><div>ГОТОВИМ ПОЛЕ БОЯ…</div></div>
+    <div id="fatal-error" class="hidden"></div>
+  </main>
+  <script>/*__GAME__*/</script>
+</body>
+</html>

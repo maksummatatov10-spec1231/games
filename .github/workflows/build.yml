@@ -1,0 +1,73 @@
+name: Сборка «Переправы»
+
+on:
+  push:
+    branches:
+      - arena/cc800c44-games
+  workflow_dispatch:
+
+jobs:
+  browser:
+    name: Автономная браузерная версия
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Установка зависимостей
+        run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - name: Сборка HTML без внешних файлов
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pereprava-browser
+          path: web/index.html
+          if-no-files-found: error
+
+  windows:
+    name: Приложение Windows x64
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Установка зависимостей и Electron
+        run: npm ci
+      - name: Сборка браузерной версии
+        run: npm run build
+      - name: Сборка установщика NSIS
+        run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pereprava-windows-x64
+          path: release/*.exe
+          if-no-files-found: error
+
+  smoke:
+    name: Проверка игры без сети
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Установка зависимостей для тестового браузера
+        run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+      - name: Сборка игры
+        run: npm run build
+      - name: Запуск локального сервера и smoke-тестов
+        run: |
+          node server.mjs > /tmp/pereprava-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          sleep 1
+          npm test
