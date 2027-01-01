@@ -1,0 +1,86 @@
+name: Validate and build Steel Frontier for Windows
+
+on:
+  push:
+    branches:
+      - arena/8329ed0d-games
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip zip xvfb libgl1
+
+      - name: Download Godot 4.3
+        run: |
+          mkdir -p /tmp/godot
+          curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          /tmp/godot/Godot_v4.3-stable_linux.x86_64 --version
+
+      - name: Install Windows export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o /tmp/godot-templates.tpz
+          python3 - <<'PY'
+import os
+import shutil
+import zipfile
+
+root = os.path.expanduser('~/.local/share/godot/export_templates/4.3.stable')
+found = []
+with zipfile.ZipFile('/tmp/godot-templates.tpz') as archive:
+    for info in archive.infolist():
+        if info.is_dir():
+            continue
+        name = os.path.basename(info.filename)
+        if name.startswith('windows_') and name.endswith('.zip'):
+            with archive.open(info) as source, open(os.path.join(root, name), 'wb') as destination:
+                shutil.copyfileobj(source, destination)
+            found.append(name)
+print('Windows templates:', ', '.join(sorted(found)))
+if 'windows_release_x64.zip' not in found:
+    raise SystemExit('windows_release_x64.zip was not found in the export templates archive')
+PY
+
+      - name: Import project and check startup
+        run: |
+          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --editor --quit
+          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 12
+
+      - name: Export standalone Windows executable
+        run: |
+          mkdir -p build/windows
+          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --export-release "Windows Desktop" build/windows/SteelFrontier.exe
+          cp README.md build/windows/README.md
+          cd build
+          zip -r SteelFrontier-Windows.zip windows
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: steel-frontier-windows
+          path: build/SteelFrontier-Windows.zip
+          if-no-files-found: error
+
+      - name: Publish Windows game to GitHub release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view steel-frontier-windows >/dev/null 2>&1; then
+            gh release upload steel-frontier-windows build/SteelFrontier-Windows.zip --clobber
+          else
+            gh release create steel-frontier-windows build/SteelFrontier-Windows.zip --title "Стальной рубеж — Windows" --notes "Автономная Windows-версия одиночной 3D-игры. Исходники: репозиторий games."
+          fi
