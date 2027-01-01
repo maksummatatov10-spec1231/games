@@ -52,10 +52,10 @@ func _draw():
 	_map_label("Карьер", Vector3(-105, 0, 115), Color(0.91, 0.84, 0.62))
 	_map_label("Яблоневый сад", Vector3(100, 0, 115), Color(0.91, 0.84, 0.62))
 	_map_label("Гараж", Vector3(0, 0, -145), Color(0.65, 0.85, 0.91))
-	# Known objectives are mission markers, not enemy sightings.
+	# Objective rings appear only after their guard has been spotted.
 	if main_ref != null:
 		for objective in main_ref.objectives:
-			if objective.done:
+			if objective.done or not _objective_known(objective):
 				continue
 			var p := world_to_map(objective.position)
 			draw_arc(p, 8.0, 0.0, TAU, 24, Color(0.95, 0.72, 0.25), 2.0, true)
@@ -84,6 +84,12 @@ func _draw():
 				_map_label("цель", node.global_position + Vector3(0, 0, -5), color)
 	# Border and help text.
 	draw_rect(rect, Color(0.55, 0.65, 0.59), false, 2.0)
+
+func _objective_known(objective: Dictionary) -> bool:
+	for node in main_ref.actors.get_children():
+		if node.has_method("take_damage") and node.objective_id == objective.id and node.spotted:
+			return true
+	return false
 
 func _map_label(text: String, world_position: Vector3, color: Color):
 	var p := world_to_map(world_position)

@@ -31,10 +31,9 @@ jobs:
 
       - name: Install Windows export templates
         run: |
-          set -euxo pipefail
+          set -euo pipefail
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
           curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o /tmp/godot-templates.tpz
-          ls -lh /tmp/godot-templates.tpz
           python3 .github/workflows/extract_templates.py
 
       - name: Import project and check startup

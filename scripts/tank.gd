@@ -116,6 +116,7 @@ func _build_tank():
 	name_label.modulate = Color(0.90, 0.95, 0.82) if team != "enemy" else Color(1.0, 0.55, 0.42)
 	name_label.outline_size = 3
 	name_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	name_label.visible = spotted
 	add_child(name_label)
 
 func _material(color: Color) -> StandardMaterial3D:

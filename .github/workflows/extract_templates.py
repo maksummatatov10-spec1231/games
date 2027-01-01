@@ -8,7 +8,6 @@ os.makedirs(root, exist_ok=True)
 try:
     with zipfile.ZipFile('/tmp/godot-templates.tpz') as archive:
         names = archive.namelist()
-        print('Archive entries:', names[:60], flush=True)
         found = []
         for info in archive.infolist():
             if info.is_dir():
