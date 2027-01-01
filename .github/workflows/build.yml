@@ -5,6 +5,12 @@ on:
     branches:
       - arena/cc800c44-games
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Обновить релиз v1.0.0 браузерной версией и Windows x64
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   browser:
@@ -27,6 +33,14 @@ jobs:
           name: pereprava-browser
           path: web/index.html
           if-no-files-found: error
+      - name: Опубликовать браузерную версию в релиз
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp web/index.html Pereprava.html
+          gh release upload v1.0.0 Pereprava.html --clobber
 
   windows:
     name: Приложение Windows x64
@@ -48,6 +62,12 @@ jobs:
           name: pereprava-windows-x64
           path: release/*.exe
           if-no-files-found: error
+      - name: Опубликовать Windows x64 в релиз
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v1.0.0 release/*.exe --clobber
 
   smoke:
     name: Проверка игры без сети
