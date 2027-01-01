@@ -54,7 +54,7 @@ func _route_clear(game, points: Array) -> bool:
 		var from: Vector3 = points[i] + Vector3(0, 1, 0)
 		var to: Vector3 = points[i + 1] + Vector3(0, 1, 0)
 		var query := PhysicsRayQueryParameters3D.create(from, to, 1)
-		var hit := game.get_world_3d().direct_space_state.intersect_ray(query)
+		var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(query)
 		if not hit.is_empty():
 			print("ROUTE BLOCKED: ", points[i], " -> ", points[i + 1], " at ", hit.position)
 			return false
