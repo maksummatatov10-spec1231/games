@@ -33,7 +33,7 @@ func _ready():
 	add_child(mesh_instance)
 	previous_position = global_position
 
-func _physics_process(delta):
+func _physics_process(delta: float):
 	if main_ref == null or main_ref.state != "playing":
 		queue_free()
 		return
@@ -41,7 +41,7 @@ func _physics_process(delta):
 	if lifetime <= 0.0:
 		queue_free()
 		return
-	var next_position := global_position + velocity * delta
+	var next_position: Vector3 = global_position + velocity * delta
 	var query := PhysicsRayQueryParameters3D.create(previous_position, next_position, 3)
 	if shooter != null and is_instance_valid(shooter):
 		query.exclude = [shooter.get_rid()]

@@ -4,7 +4,7 @@ var main_ref = null
 var windmill_blades: Node3D = null
 var mats := {}
 
-func _process(delta):
+func _process(delta: float):
 	if windmill_blades != null and is_instance_valid(windmill_blades):
 		windmill_blades.rotation.z += delta * 0.32
 

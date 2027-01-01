@@ -148,7 +148,7 @@ func _cylinder(parent: Node3D, position_value: Vector3, radius: float, height_va
 	parent.add_child(instance)
 	return instance
 
-func _physics_process(delta):
+func _physics_process(delta: float):
 	if main_ref == null or dead:
 		return
 	reload_remaining = maxf(0.0, reload_remaining - delta)

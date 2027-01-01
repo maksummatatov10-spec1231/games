@@ -425,7 +425,7 @@ func _unhandled_input(event):
 			if player != null and is_instance_valid(player) and not player.dead:
 				player.fire()
 
-func _process(delta):
+func _process(delta: float):
 	if state == "playing" and not map_open:
 		mission_time += delta
 		_update_aim()

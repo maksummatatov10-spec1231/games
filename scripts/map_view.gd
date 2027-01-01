@@ -18,8 +18,8 @@ func world_to_map(point: Vector3) -> Vector2:
 
 func map_to_world(point: Vector2) -> Vector3:
 	var size := get_rect().size
-	var x := WORLD_MIN + point.x / max(size.x, 1.0) * (WORLD_MAX - WORLD_MIN)
-	var z := WORLD_MIN + point.y / max(size.y, 1.0) * (WORLD_MAX - WORLD_MIN)
+	var x: float = WORLD_MIN + point.x / maxf(size.x, 1.0) * (WORLD_MAX - WORLD_MIN)
+	var z: float = WORLD_MIN + point.y / maxf(size.y, 1.0) * (WORLD_MAX - WORLD_MIN)
 	return Vector3(clampf(x, WORLD_MIN, WORLD_MAX), 0.0, clampf(z, WORLD_MIN, WORLD_MAX))
 
 func _draw():
