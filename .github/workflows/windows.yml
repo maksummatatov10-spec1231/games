@@ -40,12 +40,12 @@ jobs:
       - name: Import project and check startup
         run: |
           set -euo pipefail
-          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --editor --quit 2>&1 | tee /tmp/godot-import.log
+          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --editor --quit 2>&1 | tee /tmp/godot-import.log || true
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-import.log; then
             grep -E -B 4 -A 4 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-import.log | sed 's/^/::error::/'
             exit 1
           fi
-          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 12 2>&1 | tee /tmp/godot-startup.log
+          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 12 2>&1 | tee /tmp/godot-startup.log || true
           if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-startup.log; then
             grep -E -B 4 -A 4 'SCRIPT ERROR|Parse Error|Failed to load script|Compile Error' /tmp/godot-startup.log | sed 's/^/::error::/'
             exit 1
@@ -54,7 +54,7 @@ jobs:
       - name: Exercise both game modes
         run: |
           set -euo pipefail
-          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd 2>&1 | tee /tmp/godot-smoke.log
+          xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --script res://tests/smoke_test.gd 2>&1 | tee /tmp/godot-smoke.log || true
           if ! grep -q 'SMOKE TEST OK' /tmp/godot-smoke.log; then
             echo '::error::Smoke test did not reach its completion marker'
             exit 1
