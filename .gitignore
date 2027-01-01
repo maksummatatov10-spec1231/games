@@ -1,0 +1,11 @@
+# Local Godot and exported games
+.build/
+build/
+*.tmp
+
+# Scratch reference downloads are not game assets.
+image-search/
+
+# Editor/OS files
+.DS_Store
+Thumbs.db
