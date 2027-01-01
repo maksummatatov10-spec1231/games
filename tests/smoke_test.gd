@@ -17,6 +17,9 @@ func _run():
 	game.close_map()
 	if game.player != null:
 		game.player.fire(Vector3(0, 1, -70))
+	if not _require(game.player.reload_remaining > 0.0, "player did not reload after firing"):
+		quit(1)
+		return
 	for i in range(8):
 		await physics_frame
 	game.start_mission("campaign")
@@ -26,6 +29,9 @@ func _run():
 	game.mark_route(Vector3(-90, 0, -80))
 	await process_frame
 	game.close_map()
+	if not _require(game.ally.has_order, "ally did not receive map order"):
+		quit(1)
+		return
 	var routes := [
 		[Vector3(0, 0, -135), Vector3(-90, 0, -135), Vector3(-90, 0, -125), Vector3(-75, 0, -120), Vector3(-75, 0, -80), Vector3(-90, 0, -80)],
 		[Vector3(0, 0, -135), Vector3(135, 0, -135), Vector3(135, 0, -90), Vector3(97.5, 0, -90), Vector3(97.5, 0, -70), Vector3(90, 0, -70)],
@@ -41,11 +47,23 @@ func _run():
 			quit(1)
 			return
 	for node in game.actors.get_children():
-		if node.team == "enemy" and node.objective_id == "mill":
+		if node.team == "enemy" and node.objective_id != "":
 			node.take_damage(1000.0, game.player)
-			break
-	for i in range(4):
+	await process_frame
+	if not _require(game.state == "result", "campaign did not reach result screen"):
+		quit(1)
+		return
+	game.restart_mission()
+	for i in range(3):
 		await physics_frame
+	if not _require(game.state == "playing" and game.player.health == game.player.max_health, "quick restart did not restore mission"):
+		quit(1)
+		return
+	game.player.take_damage(10000.0, null)
+	await process_frame
+	if not _require(game.state == "result", "player death did not reach result screen"):
+		quit(1)
+		return
 	print("SMOKE TEST OK")
 	quit(0)
 
@@ -59,3 +77,8 @@ func _route_clear(game, points: Array) -> bool:
 			print("ROUTE BLOCKED: ", points[i], " -> ", points[i + 1], " at ", hit.position)
 			return false
 	return true
+
+func _require(condition: bool, message: String) -> bool:
+	if not condition:
+		print("SMOKE FAIL: ", message)
+	return condition
