@@ -42,12 +42,12 @@ jobs:
           set -euo pipefail
           xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --editor --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-import.log; then
-            grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-import.log | sed 's/^/::error::/'
+            grep -E -B 4 -A 4 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-import.log | sed 's/^/::error::/'
             exit 1
           fi
           xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 12 2>&1 | tee /tmp/godot-startup.log
           if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-startup.log; then
-            grep -E 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-startup.log | sed 's/^/::error::/'
+            grep -E -B 4 -A 4 'SCRIPT ERROR|Parse Error|ERROR:' /tmp/godot-startup.log | sed 's/^/::error::/'
             exit 1
           fi
 
