@@ -35,27 +35,7 @@ jobs:
           mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
           curl -fL --retry 3 https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o /tmp/godot-templates.tpz
           ls -lh /tmp/godot-templates.tpz
-          python3 - <<'PY'
-          import os
-          import shutil
-          import zipfile
-
-          root = os.path.expanduser('~/.local/share/godot/export_templates/4.3.stable')
-          found = []
-          with zipfile.ZipFile('/tmp/godot-templates.tpz') as archive:
-              print('Archive entries:', archive.namelist()[:40])
-              for info in archive.infolist():
-                  if info.is_dir():
-                      continue
-                  name = os.path.basename(info.filename)
-                  if name.startswith('windows_') and name.endswith('.zip'):
-                      with archive.open(info) as source, open(os.path.join(root, name), 'wb') as destination:
-                          shutil.copyfileobj(source, destination)
-                      found.append(name)
-          print('Windows templates:', ', '.join(sorted(found)))
-          if 'windows_release_x64.zip' not in found:
-              raise SystemExit('windows_release_x64.zip was not found in the export templates archive')
-          PY
+          python3 .github/workflows/extract_templates.py
 
       - name: Import project and check startup
         run: |
